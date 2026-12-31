@@ -1,28 +1,42 @@
-# 🔐 `password-vault-cli`
+import secrets
+import string
 
-A lightweight Python CLI utility for generating cryptographically secure passwords and evaluating password strength using Python's `secrets` module.
+def generate_password(length: int = 16, use_symbols: bool = True) -> str:
+    if length < 8:
+        raise ValueError("Password length must be at least 8 characters.")
 
----
+    alphabet = string.ascii_letters + string.digits
+    if use_symbols:
+        alphabet += "!@#$%^&*()-_=+"
 
-### `{ features }`
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
-* **Cryptographic randomness:** Uses `secrets.choice()` instead of standard `random` for unpredictable password generation.
-* **Custom length & character sets:** Supports configurable password lengths and optional special symbols.
-* **Strength analyzer:** Evaluates existing passwords based on length, casing, digits, and symbol diversity.
+def check_strength(password: str) -> str:
+    score = 0
+    if len(password) >= 12:
+        score += 1
+    if any(c.islower() for c in password) and any(c.isupper() for c in password):
+        score += 1
+    if any(c.isdigit() for c in password):
+        score += 1
+    if any(c in "!@#$%^&*()-_=+" for c in password):
+        score += 1
 
----
+    levels = {0: "Weak", 1: "Weak", 2: "Moderate", 3: "Strong", 4: "Very Strong"}
+    return levels[score]
 
-### `{ how_to_run }`
+if __name__ == "__main__":
+    print("=== Password Vault CLI ===")
+    choice = input("1. Generate password | 2. Check password strength: ").strip()
 
-1. Clone this repository:
-   ```bash
-   git clone https://github.com
-   ```
-2. Navigate to the project folder:
-   ```bash
-   cd password-vault-cli
-   ```
-3. Run the script in your terminal or VS Code:
-   ```bash
-   python vault.py
-   ```
+    if choice == "1":
+        raw_len = input("Length (default 16): ").strip()
+        length = int(raw_len) if raw_len.isdigit() else 16
+        symbols = input("Include symbols? (y/n, default y): ").strip().lower() != "n"
+        pwd = generate_password(length, symbols)
+        print(f"\nGenerated: {pwd}\nStrength:  {check_strength(pwd)}")
+    elif choice == "2":
+        pwd = input("Enter password to analyze: ")
+        print(f"\nStrength: {check_strength(pwd)}")
+    else:
+        print("Invalid option.")
